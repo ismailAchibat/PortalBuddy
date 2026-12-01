@@ -169,3 +169,30 @@ the checkpoint banner on screen; tinted pad colours in game; that a full playthr
 8. Week 6: Windows packaging (Packaging Settings, Development, Full Rebuild), see the course TP.
 
 Planning rule: keep a 30 % safety margin, stay in whitebox until week 5, three good rooms beat eight rushed ones.
+
+---
+
+## 8. Addendum (session 3): cooperative puzzles, rifle, turrets, boss
+
+Level: `Content/Levels/Lvl_Puzzles` (the older `Lvl_PortalBuddy` is kept untouched). Coordinates in cm, X is the walking direction.
+
+### Mechanisms (all in `Content/Buddy`)
+- `BP_Mover`: door/bridge. Variables `Required`, `MoveVector`; custom events `PlateOn`, `PlateOff`, `Latch`. Opens while `Count >= Required` or latched. A tiny hidden Mover is also used as a "power hub" read by turrets.
+- `BP_PlateHeavy` (orange, only the player body) and `BP_PlateLight` (blue, only Buddy): public `TargetRef` (a Mover).
+- `BP_Latch`: trigger that latches a Mover open when the player touches it.
+
+### Rooms
+1. Contrepoids (x 0-2400): wall with a Buddy-only vent; door needs both plates. 2. Relais (2400-4800): hold-plate chain, portal over the second door. 3. Passeur (4800-7800): pit, bridge raised by either a light plate on a ledge or a heavy plate on the far side, dead-end alcove with the plate that opens the last door. Hall x 7800-9050 (checkpoint, heavy plate `R4_PlateHeavy` at 8300).
+4. Couloir de Tir (9050-11300): 4 turrets; their `PowerHub` is a hidden Mover; Buddy (ignored by turrets) holds the plate inside a cage whose door opens only while the player stands on the heavy plate in the hall; latches at 11400.
+5. Le Gardien (11300-13700): boss `Boss` (BP_Boss, child of BP_Turret) with front armor, 2 flank turrets, pillars. Buddy's hidden service tunnel runs behind the left wall (entrance hole at x 11850-11960, hidden by a crate; exit hole at x 13540-13650, behind the boss). Boss death latches `DoorBoss`. Final hall x 13750-14600 with `Goal` at (14250,0,0).
+
+### Combat
+- Player (`BP_FirstPersonCharacter`): rifle (LMB, automatic, 15 dmg, 30-round magazine, 90 reserve, `R` reload 1.8 s), `Health` 100, death -> respawn at `RespawnLocation` with full health/ammo, HUD `WBP_HUD` (health bar, ammo, crosshair, reload text, visible also while piloting Buddy), `WBP_Dead`. Checkpoints refill health and ammo.
+- `BP_Turret`: Tick-based. Needs line of sight (visibility trace) to the player body only (Buddy is ignored), limited turn rate (`RInterpTo_Constant`; **a TurnRate of 0 means instant aim**), fires via `FireShot` when aimed. Tunable public variables: `Range`, `Damage`, `FireInterval`, `TurnRate`, `HitChance`, `AimTolerance`, `FrontArmor`, `PowerHub`, `OnDeathTarget`, `ShowBossBar`. `AnyDamage` applies a front-armor multiplier from the head forward vs the damage causer.
+- `BP_Boss`: 520 HP, turn rate 55 deg/s, front armor 0.06, damage 14. Weak point glow at its back. `WBP_BossBar` shows while it is alive.
+
+### Verified in PIE (simulated input)
+Rifle fire and auto-reload math, turret damage and respawn, front vs back damage on the boss (0.9 vs 15 per hit), Buddy crossing the whole boss tunnel, heavy plate opening the cage, light plate switching turrets off.
+
+### Not verified / ideas
+Whole-run feel and difficulty (boss and turret damage were tuned from short tests), whether the hidden tunnel entrance is too hidden, ammo scarcity (only refilled at checkpoints), portal-on-boss-back sequence end to end, victory flow after killing the boss.
